@@ -106,8 +106,9 @@ const activePage = pages.find((page) => page.id === activePageId);
   };
 
   const startDrawing = (e) => {
-    // 펜 호버는 무시하고 실제 접촉 입력만 허용
-    if (e.pointerType === "pen" && !(e.buttons & 1) && e.pressure <= 0) return;
+    // pressure 값은 기기/드라이버에 따라 호버 중에도 남을 수 있으므로
+    // 실제 주 입력 버튼(펜촉 접촉)이 눌린 경우에만 그리기를 시작합니다.
+    if (typeof e.buttons === "number" && (e.buttons & 1) !== 1) return;
     if (e.button !== undefined && e.button !== 0) return;
 
     const point = getMousePosition(e);
@@ -167,11 +168,8 @@ const activePage = pages.find((page) => page.id === activePageId);
     if (!current) return;
     if (current.pointerId !== undefined && e.pointerId !== current.pointerId) return;
 
-    // 펜촉이 화면에서 떨어지면 즉시 현재 선을 종료
-    if (current.pointerType === "pen" && e.pointerType === "pen" && !(e.buttons & 1) && e.pressure <= 0) {
-      stopDrawing();
-      return;
-    }
+    // 이동 이벤트의 buttons 값은 기기/드라이버에 따라 0으로 잘못 보고될 수 있습니다.
+    // 접촉 여부는 pointerdown에서 확인하고, 종료는 pointerup/cancel에서 처리합니다.
 
     const point = getMousePosition(e);
     setPages((prev) =>
