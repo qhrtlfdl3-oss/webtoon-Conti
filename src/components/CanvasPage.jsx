@@ -92,6 +92,11 @@ function CanvasPage({
         }}
         style={{
           transform: `scale(${zoom})`,
+          // 태블릿에서 한 손가락/펜 드래그를 브라우저 스크롤로 빼앗기지 않도록 합니다.
+          touchAction: "none",
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          overscrollBehavior: "contain",
         }}
         onPointerMove={(e) => {
           onMouseMove(e);
