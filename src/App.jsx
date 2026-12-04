@@ -106,6 +106,8 @@ const activePage = pages.find((page) => page.id === activePageId);
   };
 
   const startDrawing = (e) => {
+    // 펜 호버는 무시하고 실제 접촉 입력만 허용
+    if (e.pointerType === "pen" && !(e.buttons & 1) && e.pressure <= 0) return;
     if (e.button !== undefined && e.button !== 0) return;
 
     const point = getMousePosition(e);
@@ -127,7 +129,12 @@ const activePage = pages.find((page) => page.id === activePageId);
             : page
         )
       );
-      drawingPointerRef.current = { type: "pen", strokeId: stroke.id };
+      drawingPointerRef.current = {
+        type: "pen",
+        strokeId: stroke.id,
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+      };
       return;
     }
 
@@ -147,12 +154,24 @@ const activePage = pages.find((page) => page.id === activePageId);
         };
       })
     );
-    drawingPointerRef.current = { type: "eraser", erasureId };
+    drawingPointerRef.current = {
+      type: "eraser",
+      erasureId,
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+    };
   };
 
   const continueDrawing = (e) => {
     const current = drawingPointerRef.current;
     if (!current) return;
+    if (current.pointerId !== undefined && e.pointerId !== current.pointerId) return;
+
+    // 펜촉이 화면에서 떨어지면 즉시 현재 선을 종료
+    if (current.pointerType === "pen" && e.pointerType === "pen" && !(e.buttons & 1) && e.pressure <= 0) {
+      stopDrawing();
+      return;
+    }
 
     const point = getMousePosition(e);
     setPages((prev) =>
@@ -184,6 +203,7 @@ const activePage = pages.find((page) => page.id === activePageId);
   const stopDrawing = () => {
     drawingPointerRef.current = null;
   };
+
 
   const addPage = () => {
     const newId = Date.now();
