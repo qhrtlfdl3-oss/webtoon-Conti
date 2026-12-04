@@ -61,9 +61,55 @@ const [penColor, setPenColor] = useState("#111111");
 const [penWidth, setPenWidth] = useState(3);
 const [eraserWidth, setEraserWidth] = useState(28);
 const drawingPointerRef = useRef(null);
+const pendingDrawingPointsRef = useRef([]);
+const drawingFrameRef = useRef(null);
+
+const flushDrawingPoints = () => {
+  const pending = pendingDrawingPointsRef.current;
+  if (!pending.length) return;
+
+  pendingDrawingPointsRef.current = [];
+  if (drawingFrameRef.current !== null) {
+    cancelAnimationFrame(drawingFrameRef.current);
+    drawingFrameRef.current = null;
+  }
+
+  const current = drawingPointerRef.current;
+  if (!current) return;
+  const points = pending;
+
+  setPages((prev) =>
+    prev.map((page) => {
+      if (page.id !== activePageId) return page;
+      return {
+        ...page,
+        drawings: (page.drawings || []).map((stroke) => {
+          if (current.type === "pen" && stroke.id === current.strokeId) {
+            return { ...stroke, points: [...stroke.points, ...points] };
+          }
+          if (current.type === "eraser") {
+            return {
+              ...stroke,
+              erasures: (stroke.erasures || []).map((erasure) =>
+                erasure.id === current.erasureId
+                  ? { ...erasure, points: [...erasure.points, ...points] }
+                  : erasure
+              ),
+            };
+          }
+          return stroke;
+        }),
+      };
+    })
+  );
+};
 
 useEffect(() => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
+  // 드로잉 중에는 포인터 이벤트마다 저장하지 않고, 입력이 잠시 멈춘 뒤 저장합니다.
+  const saveTimer = window.setTimeout(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
+  }, 500);
+  return () => window.clearTimeout(saveTimer);
 }, [pages]);
 
 useEffect(() => {
@@ -168,37 +214,19 @@ const activePage = pages.find((page) => page.id === activePageId);
     if (!current) return;
     if (current.pointerId !== undefined && e.pointerId !== current.pointerId) return;
 
-    // 이동 이벤트의 buttons 값은 기기/드라이버에 따라 0으로 잘못 보고될 수 있습니다.
-    // 접촉 여부는 pointerdown에서 확인하고, 종료는 pointerup/cancel에서 처리합니다.
-
-    const point = getMousePosition(e);
-    setPages((prev) =>
-      prev.map((page) => {
-        if (page.id !== activePageId) return page;
-        return {
-          ...page,
-          drawings: (page.drawings || []).map((stroke) => {
-            if (current.type === "pen" && stroke.id === current.strokeId) {
-              return { ...stroke, points: [...stroke.points, point] };
-            }
-            if (current.type === "eraser") {
-              return {
-                ...stroke,
-                erasures: (stroke.erasures || []).map((erasure) =>
-                  erasure.id === current.erasureId
-                    ? { ...erasure, points: [...erasure.points, point] }
-                    : erasure
-                ),
-              };
-            }
-            return stroke;
-          }),
-        };
-      })
-    );
+    // 포인터 이동마다 React 상태를 갱신하지 않고, 한 프레임에 모아 반영합니다.
+    pendingDrawingPointsRef.current.push(getMousePosition(e));
+    if (drawingFrameRef.current === null) {
+      drawingFrameRef.current = requestAnimationFrame(() => {
+        drawingFrameRef.current = null;
+        flushDrawingPoints();
+      });
+    }
   };
 
   const stopDrawing = () => {
+    // 펜을 뗄 때 아직 반영되지 않은 마지막 점까지 저장합니다.
+    flushDrawingPoints();
     drawingPointerRef.current = null;
   };
 
