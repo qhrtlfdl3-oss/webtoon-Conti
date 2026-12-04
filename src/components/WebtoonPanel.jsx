@@ -4,6 +4,7 @@ function WebtoonPanel({
   isSelected,
   startPanelMove,
   startPanelResize,
+  children,
 }) {
   return (
     <div
@@ -16,6 +17,8 @@ function WebtoonPanel({
       }}
       onPointerDown={(e) => startPanelMove(e, panel)}
     >
+      <div className="panel-clip-layer">{children}</div>
+
       <div className="panel-number">{index + 1}</div>
 
       {isSelected && (

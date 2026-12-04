@@ -440,9 +440,7 @@ hr {
   background: #eaeaea;
 }
 
-.file-icon {
-  font-size: 16px;
-}
+
 .navigator-toggle {
   width: 100%;
   padding: 6px;
@@ -637,16 +635,28 @@ body {
 .checkbox-row {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
-  margin: 10px 0 14px;
-  font-size: 13px;
+
+  margin: 12px 0 14px;
+
+  font-size: 14px;
+  font-weight: 700;
   text-align: left;
 }
 
-.checkbox-row input {
-  width: auto;
-  margin: 0;
+.checkbox-row input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+
+  min-width: 16px !important;
+  min-height: 16px !important;
+
+  margin: 0 !important;
+  padding: 0 !important;
+
+  flex-shrink: 0;
+  box-shadow: none !important;
 }
 .overlap-mask {
   position: absolute;
@@ -706,4 +716,885 @@ body {
   color: #665c73;
 
   pointer-events: none;
+}
+.shape-item.selected {
+  outline: 3px dashed #22aa66;
+}
+
+.shape-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border: 3px solid #22aa66;
+  z-index: 99999;
+}
+
+.shape-corner.top-left {
+  left: -12px;
+  top: -12px;
+}
+
+.shape-corner.top-right {
+  right: -12px;
+  top: -12px;
+}
+
+.shape-corner.bottom-left {
+  left: -12px;
+  bottom: -12px;
+}
+
+.shape-corner.bottom-right {
+  right: -12px;
+  bottom: -12px;
+}
+.shape-button-row {
+  display: flex;
+  gap: 8px;
+}
+
+.shape-button-row button {
+  flex: 1;
+}
+
+.character-preset-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.character-preset-button {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  padding: 0 8px;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+
+  border: 1px solid #d7dbe3;
+  border-radius: 9px;
+  background: #ffffff;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.character-preset-button:hover {
+  background: #f6f7f9;
+}
+
+.character-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.shape-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 20px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.text-color-button-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.text-color-button {
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+  border: 1px solid #aaa;
+  background: white;
+}
+
+.text-color-button.selected {
+  outline: 3px solid #4a90e2;
+}
+
+.character-preset-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.character-preset-delete {
+  width: 30px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+
+  border: 1px solid #d7dbe3;
+  border-radius: 9px;
+  background: white;
+
+  font-size: 18px;
+  line-height: 1;
+}
+
+.character-preset-delete:hover {
+  background: #fff0f0;
+  border-color: #e7a2a2;
+  color: #c62828;
+}
+
+.webtoon-panel {
+  overflow: hidden;
+}
+
+.panel-clip-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* ===== UI 리디자인 1단계: 전체 톤 정리 ===== */
+
+:root {
+  --ui-bg: #f4f6f8;
+  --ui-panel: #ffffff;
+  --ui-line: #dfe3ea;
+  --ui-text: #1f2937;
+  --ui-subtext: #6b7280;
+  --ui-dark: #20242c;
+  --ui-accent: #3b82f6;
+  --ui-radius: 12px;
+  --ui-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+body {
+  background: var(--ui-bg);
+  font-family: "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+  color: var(--ui-text);
+}
+
+.page-tabs {
+  height: 58px;
+  background: linear-gradient(180deg, #20242c, #171a20);
+  padding: 0 18px;
+  gap: 8px;
+}
+
+.page-tab {
+  min-width: 128px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px 14px 0 0;
+  background: #303540;
+  color: #f5f7fa;
+  font-size: 16px;
+  box-shadow: none;
+}
+
+.page-tab.active {
+  background: #ffffff;
+  color: #111827;
+}
+
+.page-tab.add-tab {
+  min-width: 56px;
+  font-size: 26px;
+  background: #303540;
+  color: white;
+}
+
+.canvas-wrap {
+  background: #eef1f5;
+  padding: 36px;
+}
+
+.webtoon-page {
+  border: 1px solid #d5d9e0;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+.sidebar {
+  background: #ffffff;
+  border-left: 1px solid var(--ui-line);
+  padding: 24px;
+}
+
+.sidebar h3 {
+  color: #1f2937;
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+
+.sidebar label {
+  color: #374151;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+
+.sidebar hr {
+  border: none;
+  border-top: 1px solid var(--ui-line);
+  margin: 28px 0;
+}
+
+/* ===== UI 리디자인 2단계: 입력창/버튼 ===== */
+
+button {
+  border: 1px solid #d9dee7;
+  border-radius: 12px;
+
+  background: white;
+
+  font-weight: 600;
+  font-size: 15px;
+
+  transition: all 0.15s ease;
+
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+button:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+select,
+input,
+textarea {
+  border: 1px solid #d9dee7;
+  border-radius: 12px;
+
+  background: white;
+
+  font-size: 15px;
+
+  transition: all 0.15s ease;
+}
+
+select:focus,
+input:focus,
+textarea:focus {
+  outline: none;
+
+  border-color: #4f7cff;
+
+  box-shadow:
+    0 0 0 3px rgba(79, 124, 255, 0.12);
+}
+
+textarea {
+  min-height: 120px;
+}
+
+.tool-icon {
+  width: 56px;
+  height: 56px;
+
+  border-radius: 14px;
+
+  border: 1px solid #dfe4ec;
+
+  background: white;
+
+  font-size: 22px;
+
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.tool-icon:hover {
+  background: #f8fafc;
+}
+
+.navigator-toggle {
+  height: 56px;
+
+  border-radius: 12px;
+
+  font-size: 16px;
+  font-weight: 700;
+
+  background: #fafafa;
+}
+
+/* ===== UI 리디자인 3단계: 사이드바 카드형 정리 ===== */
+
+.sidebar {
+  width: 370px;
+  padding: 22px 22px 28px;
+  background: #ffffff;
+}
+
+.toolbar-row {
+  display: grid;
+  grid-template-columns: repeat(4, 48px);
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.tool-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 19px;
+  border: 1px solid #dce2ea;
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.tool-icon:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.navigator-toggle {
+  width: 100%;
+  height: 44px;
+  margin: 8px 0 22px;
+  padding: 0 14px;
+
+  border: 1px solid #d7dde7;
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+
+  box-shadow: none;
+}
+
+.sidebar h3 {
+  margin: 0 0 18px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #111827;
+}
+
+.sidebar label {
+  margin-top: 14px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #374151;
+}
+
+.sidebar select,
+.sidebar input,
+.sidebar textarea {
+  width: 100%;
+  border: 1px solid #d9e0ea;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: none;
+}
+
+.sidebar select,
+.sidebar input {
+  height: 42px;
+}
+
+.sidebar textarea {
+  min-height: 116px;
+  height: 116px;
+}
+
+.sidebar button:not(.tool-icon):not(.character-preset-delete):not(.character-preset-button):not(.text-color-button) {
+  height: 48px;
+  border-radius: 10px;
+  margin: 14px 0 0;
+  border: 1px solid #d9e0ea;
+  background: #ffffff;
+  color: #111827;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+.sidebar button:not(.tool-icon):not(.character-preset-delete):not(.character-preset-button):not(.text-color-button):hover {
+  background: #f8fafc;
+  transform: none;
+}
+
+.sidebar hr {
+  border: none;
+  border-top: 1px solid #e3e8ef;
+  margin: 26px 0;
+}
+
+/* 말풍선 생성 버튼 강조 */
+.sidebar button:not(.tool-icon):not(.character-preset-delete):not(.character-preset-button):not(.text-color-button):has(+ hr),
+.sidebar textarea + button {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.sidebar textarea + button:hover {
+  background: #1d4ed8;
+}
+
+/* 캐릭터 저장 버튼은 연한 버튼 */
+.sidebar input + button,
+.text-color-button-row + button {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: #d9e0ea !important;
+}
+
+/* 글자색 선택 버튼 */
+.text-color-button-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.text-color-button {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #d9e0ea;
+  box-shadow: none;
+}
+
+.text-color-button.selected {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+/* 저장된 캐릭터 영역 */
+.character-preset-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.character-preset-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.character-preset-button {
+  height: 38px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+
+  border: 1px solid #e0e5ee;
+  border-radius: 10px;
+  background: #ffffff;
+
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 700;
+
+  overflow: hidden;
+}
+
+.character-preset-button:hover {
+  background: #f8fafc;
+}
+
+.character-color-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.character-preset-delete {
+  width: 34px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+
+  border: 1px solid #e0e5ee;
+  border-radius: 10px;
+  background: #ffffff;
+
+  color: #111827;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.character-preset-delete:hover {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #e11d48;
+  transform: none;
+}
+
+/* ===== 모바일 사이드바 크기 복구 ===== */
+@media (max-width: 768px) {
+  .main-area {
+    width: 64vw;
+  }
+
+  .sidebar {
+    width: 36vw;
+    min-width: 0;
+    padding: 8px;
+  }
+
+  .toolbar-row {
+    grid-template-columns: repeat(3, 34px);
+    gap: 6px;
+  }
+
+  .tool-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+
+  .navigator-toggle {
+    height: 40px;
+    font-size: 13px;
+  }
+
+  .sidebar h3 {
+    font-size: 16px;
+  }
+
+  .sidebar select,
+  .sidebar input {
+    height: 36px;
+    font-size: 12px;
+  }
+
+  .sidebar textarea {
+    height: 80px;
+    min-height: 80px;
+    font-size: 12px;
+  }
+
+  .sidebar button:not(.tool-icon):not(.character-preset-delete):not(.character-preset-button):not(.text-color-button) {
+    height: 40px;
+    font-size: 13px;
+  }
+}
+
+/* 모바일 캐릭터 프리셋 이름 잘림 방지 */
+@media (max-width: 768px) {
+  .character-preset-list {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .character-preset-item {
+    grid-template-columns: minmax(0, 1fr) 32px;
+  }
+
+  .character-preset-button {
+    height: 34px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .character-preset-delete {
+    width: 32px;
+    height: 34px;
+    font-size: 16px;
+  }
+}
+
+/* 모바일 캐릭터 마커 드래그/리사이즈 터치 안정화 */
+.shape-item,
+.shape-corner,
+.shape-label {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shape-item {
+  pointer-events: auto;
+}
+
+.shape-corner {
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .shape-corner {
+    width: 42px;
+    height: 42px;
+    z-index: 999999;
+  }
+
+  .shape-corner.top-left {
+    left: -18px;
+    top: -18px;
+  }
+
+  .shape-corner.top-right {
+    right: -18px;
+    top: -18px;
+  }
+
+  .shape-corner.bottom-left {
+    left: -18px;
+    bottom: -18px;
+  }
+
+  .shape-corner.bottom-right {
+    right: -18px;
+    bottom: -18px;
+  }
+}
+
+/* 모바일 캐릭터 마커 터치 드래그 안정화 */
+.shape-item,
+.shape-corner,
+.shape-label {
+  touch-action: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shape-item {
+  pointer-events: auto;
+}
+
+.shape-corner {
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .shape-corner {
+    width: 42px !important;
+    height: 42px !important;
+    z-index: 999999;
+  }
+
+  .shape-corner.top-left {
+    left: -18px !important;
+    top: -18px !important;
+  }
+
+  .shape-corner.top-right {
+    right: -18px !important;
+    top: -18px !important;
+  }
+
+  .shape-corner.bottom-left {
+    left: -18px !important;
+    bottom: -18px !important;
+  }
+
+  .shape-corner.bottom-right {
+    right: -18px !important;
+    bottom: -18px !important;
+  }
+}
+/* ===== 캐릭터 실루엣 마커 ===== */
+
+.character-shape {
+  background: transparent !important;
+  border: none !important;
+}
+
+.character-silhouette {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.character-head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+
+  width: 64%;
+  height: 44%;
+
+  transform: translateX(-50%);
+
+  border-radius: 50%;
+  background: var(--character-color);
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+}
+
+.character-head span {
+  max-width: 80%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.character-body {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+
+  width: 88%;
+  height: 68%;
+
+  transform: translateX(-50%);
+
+  background: var(--character-color);
+
+  border-radius: 44% 44% 0 0;
+  z-index: 1;
+}
+
+.tool-icon,
+.file-icon {
+  font-size: 22px !important;
+  line-height: 1 !important;
+}
+
+label.tool-icon,
+button.tool-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 툴바 안의 label 아이콘 밀림 방지 */
+.toolbar-row label,
+.toolbar-row label.tool-icon,
+.toolbar-row .file-icon {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.toolbar-row .tool-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 모바일 핸들 터치 영역 확대 */
+@media (max-width: 768px) {
+  .resize-handle,
+  .panel-corner,
+  .shape-corner {
+    width: 48px !important;
+    height: 48px !important;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  .resize-handle::after,
+  .panel-corner::after,
+  .shape-corner::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    width: 20px;
+    height: 20px;
+
+    transform: translate(-50%, -50%);
+
+    background: white;
+    border: 3px solid currentColor;
+    border-radius: 4px;
+  }
+
+  .resize-handle,
+  .balloon-group.selected {
+    color: #4a90e2;
+  }
+
+  .panel-corner,
+  .webtoon-panel.selected {
+    color: #ff9900;
+  }
+
+  .shape-corner,
+  .shape-item.selected {
+    color: #22aa66;
+  }
+}
+
+/* ===== 펜 / 부분 지우개 ===== */
+.drawing-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 100000;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tool-icon.active-tool {
+  background: #e8f0ff;
+  border: 2px solid #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
+}
+
+.drawing-tool-settings {
+  margin: 14px 0 18px;
+  padding: 12px;
+  border: 1px solid #dfe3ea;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.drawing-tool-settings h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.drawing-tool-settings input[type="range"] {
+  width: 100%;
+  margin: 5px 0 10px;
+}
+
+.drawing-tool-settings input[type="color"] {
+  width: 100%;
+  height: 38px;
+  padding: 3px;
+}
+
+.drawing-tool-settings .tip {
+  margin-top: 8px;
 }

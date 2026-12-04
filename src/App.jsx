@@ -7,6 +7,7 @@ import { PAGE_WIDTH, PAGE_HEIGHT, BALLOON_IMAGES } from "./constants";
 import "./App.css";
 
  const STORAGE_KEY = "webtoon-conte-project";
+ const CHARACTER_STORAGE_KEY = "webtoon-character-presets";
 
 function App() {
 
@@ -17,7 +18,7 @@ function App() {
     return JSON.parse(saved);
   }
 
-  return [{ id: 1, title: "페이지 1", panels: [], balloons: [] }];
+  return [{ id: 1, title: "페이지 1", panels: [], balloons: [], drawings: [] }];
 });
   const pageRefs = useRef({});
   const canvasWrapRef = useRef(null);
@@ -33,19 +34,52 @@ function App() {
   });
 
   const [dialogue, setDialogue] = useState("");
-  const [balloonType, setBalloonType] = useState("normal");
-  const [selected, setSelected] = useState(null);
-  const [action, setAction] = useState(null);
+const [balloonType, setBalloonType] = useState("normal");
 
-  const activePage = pages.find((page) => page.id === activePageId);
-  useEffect(() => {
+const [shapeType, setShapeType] = useState("rect");
+const [shapeColor, setShapeColor] = useState("#000000");
+const [shapeStrokeWidth, setShapeStrokeWidth] = useState(3);
+const [recentColors, setRecentColors] = useState([
+  "#000000",
+  "#0066ff",
+  "#ff4d4d",
+]);
+
+const [characterName, setCharacterName] = useState("");
+const [characterColor, setCharacterColor] = useState("#000000");
+const [characterTextColor, setCharacterTextColor] = useState("#ffffff");
+const [characterPresets, setCharacterPresets] = useState(() => {
+  const saved = localStorage.getItem(CHARACTER_STORAGE_KEY);
+  return saved ? JSON.parse(saved) : [];
+});
+const [selected, setSelected] = useState(null);
+const [action, setAction] = useState(null);
+
+// 펜/지우개 도구 설정
+const [drawingTool, setDrawingTool] = useState(null);
+const [penColor, setPenColor] = useState("#111111");
+const [penWidth, setPenWidth] = useState(3);
+const [eraserWidth, setEraserWidth] = useState(28);
+const drawingPointerRef = useRef(null);
+
+useEffect(() => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(pages));
 }, [pages]);
+
+useEffect(() => {
+  localStorage.setItem(
+    CHARACTER_STORAGE_KEY,
+    JSON.stringify(characterPresets)
+  );
+}, [characterPresets]);
+
 useEffect(() => {
   if (!pages.find((page) => page.id === activePageId)) {
     setActivePageId(pages[0]?.id || 1);
   }
 }, [pages, activePageId]);
+
+const activePage = pages.find((page) => page.id === activePageId);
 
   const updateScrollInfo = () => {
     const el = canvasWrapRef.current;
@@ -71,6 +105,86 @@ useEffect(() => {
     };
   };
 
+  const startDrawing = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+
+    const point = getMousePosition(e);
+    setSelected(null);
+
+    if (drawingTool === "pen") {
+      const stroke = {
+        id: Date.now() + Math.random(),
+        color: penColor,
+        width: penWidth,
+        points: [point],
+        erasures: [],
+      };
+
+      setPages((prev) =>
+        prev.map((page) =>
+          page.id === activePageId
+            ? { ...page, drawings: [...(page.drawings || []), stroke] }
+            : page
+        )
+      );
+      drawingPointerRef.current = { type: "pen", strokeId: stroke.id };
+      return;
+    }
+
+    const erasureId = Date.now() + Math.random();
+    setPages((prev) =>
+      prev.map((page) => {
+        if (page.id !== activePageId) return page;
+        return {
+          ...page,
+          drawings: (page.drawings || []).map((stroke) => ({
+            ...stroke,
+            erasures: [
+              ...(stroke.erasures || []),
+              { id: erasureId, width: eraserWidth, points: [point] },
+            ],
+          })),
+        };
+      })
+    );
+    drawingPointerRef.current = { type: "eraser", erasureId };
+  };
+
+  const continueDrawing = (e) => {
+    const current = drawingPointerRef.current;
+    if (!current) return;
+
+    const point = getMousePosition(e);
+    setPages((prev) =>
+      prev.map((page) => {
+        if (page.id !== activePageId) return page;
+        return {
+          ...page,
+          drawings: (page.drawings || []).map((stroke) => {
+            if (current.type === "pen" && stroke.id === current.strokeId) {
+              return { ...stroke, points: [...stroke.points, point] };
+            }
+            if (current.type === "eraser") {
+              return {
+                ...stroke,
+                erasures: (stroke.erasures || []).map((erasure) =>
+                  erasure.id === current.erasureId
+                    ? { ...erasure, points: [...erasure.points, point] }
+                    : erasure
+                ),
+              };
+            }
+            return stroke;
+          }),
+        };
+      })
+    );
+  };
+
+  const stopDrawing = () => {
+    drawingPointerRef.current = null;
+  };
+
   const addPage = () => {
     const newId = Date.now();
 
@@ -81,6 +195,7 @@ useEffect(() => {
         title: `페이지 ${pages.length + 1}`,
         panels: [],
         balloons: [],
+        drawings: [],
       },
     ]);
 
@@ -106,25 +221,18 @@ useEffect(() => {
   };
 
 const getVisibleCanvasCenter = () => {
-  const pageEl = pageRefs.current[activePageId];
   const wrapEl = canvasWrapRef.current;
 
-  if (!pageEl || !wrapEl) {
+  if (!wrapEl) {
     return {
       x: PAGE_WIDTH / 2,
       y: 400,
     };
   }
 
-  const pageRect = pageEl.getBoundingClientRect();
-  const wrapRect = wrapEl.getBoundingClientRect();
-
-  const screenCenterX = wrapRect.left + wrapRect.width / 2;
-  const screenCenterY = wrapRect.top + wrapRect.height / 2;
-
   return {
-    x: (screenCenterX - pageRect.left) / zoom,
-    y: (screenCenterY - pageRect.top) / zoom,
+    x: PAGE_WIDTH / 2,
+    y: (wrapEl.scrollTop + wrapEl.clientHeight / 2) / zoom,
   };
 };
 
@@ -165,24 +273,24 @@ const addPanel = () => {
     );
   };
 
-  const deleteSelectedPanel = () => {
-    if (!selected || selected.type !== "panel") return;
+const deleteSelectedShape = () => {
+  if (selected?.type !== "shape") return;
 
-    setPages((prev) =>
-      prev.map((page) =>
-        page.id === selected.pageId
-          ? {
-              ...page,
-              panels: page.panels.filter(
-                (panel) => panel.id !== selected.itemId
-              ),
-            }
-          : page
-      )
-    );
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === selected.pageId
+        ? {
+            ...page,
+            shapes: (page.shapes || []).filter(
+              (shape) => shape.id !== selected.itemId
+            ),
+          }
+        : page
+    )
+  );
 
-    setSelected(null);
-  };
+  setSelected(null);
+};
 const center = getVisibleCanvasCenter();
 
   const addBalloon = () => {
@@ -208,6 +316,71 @@ const center = getVisibleCanvasCenter();
 
     setDialogue("");
   };
+
+const addShape = () => {
+  const centerX = PAGE_WIDTH / 2;
+  const centerY = scrollInfo
+    ? (scrollInfo.scrollTop + scrollInfo.height / 2) / zoom
+    : 400;
+
+  const newShape = {
+    id: Date.now(),
+    type: shapeType,
+    x: centerX,
+    y: centerY,
+    width: 120,
+    height: 120,
+    color: shapeColor,
+    fillColor: shapeColor,
+    strokeWidth: shapeStrokeWidth,
+  };
+
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === activePageId
+        ? {
+            ...page,
+            shapes: [...(page.shapes || []), newShape],
+          }
+        : page
+    )
+  );
+
+  setRecentColors((prev) => {
+    const next = [shapeColor, ...prev.filter((color) => color !== shapeColor)];
+    return next.slice(0, 8);
+  });
+};
+
+const exportTextFile = () => {
+  const text = pages
+    .map((page, pageIndex) => {
+      const balloonTexts = (page.balloons || [])
+        .map((balloon) => balloon.text || "")
+        .filter((text) => text.trim() !== "");
+
+      if (balloonTexts.length === 0) {
+        return `[페이지 ${pageIndex + 1}]`;
+      }
+
+      return [`[페이지 ${pageIndex + 1}]`, "", ...balloonTexts].join("\n\n");
+    })
+    .join("\n\n");
+
+  const blob = new Blob([text], {
+    type: "text/plain;charset=utf-8",
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "webtoon-dialogue.txt";
+  link.click();
+
+  URL.revokeObjectURL(url);
+};
+
 const importTextFile = (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -250,23 +423,131 @@ const importTextFile = (e) => {
     e.target.value = "";
   };
 
+
+
   reader.readAsText(file, "UTF-8");
 };
 
-  const updateBalloon = (pageId, balloonId, changes) => {
-    setPages((prev) =>
-      prev.map((page) =>
-        page.id === pageId
-          ? {
-              ...page,
-              balloons: page.balloons.map((balloon) =>
-                balloon.id === balloonId ? { ...balloon, ...changes } : balloon
-              ),
-            }
-          : page
-      )
-    );
+const saveCharacterPreset = () => {
+  if (!characterName.trim()) return;
+
+  const newPreset = {
+  id: Date.now(),
+  name: characterName.trim(),
+  color: characterColor,
+  textColor: characterTextColor,
+};
+
+  setCharacterPresets((prev) => [...prev, newPreset]);
+  setCharacterName("");
+};
+
+const deleteCharacterPreset = (presetId) => {
+  setCharacterPresets((prev) =>
+    prev.filter((preset) => preset.id !== presetId)
+  );
+};
+
+const addCharacterMarker = (preset) => {
+  const selectedPanel =
+    selected?.type === "panel"
+      ? activePage?.panels?.find((panel) => panel.id === selected.itemId)
+      : null;
+
+  const center = getVisibleCanvasCenter();
+  const markerSize = 90;
+
+  const newShape = {
+    id: Date.now(),
+    type: "character",
+
+    x: selectedPanel
+      ? selectedPanel.x + selectedPanel.width / 2
+      : center.x,
+
+    y: selectedPanel
+      ? selectedPanel.y + selectedPanel.height / 2
+      : center.y,
+
+    width: markerSize,
+    height: markerSize,
+
+    color: preset.color,
+    fillColor: preset.color,
+    strokeWidth: 3,
+
+    label: preset.name,
+    textColor: preset.textColor,
+
+    panelId: selectedPanel ? selectedPanel.id : null,
   };
+
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === activePageId
+        ? {
+            ...page,
+            shapes: [...(page.shapes || []), newShape],
+          }
+        : page
+    )
+  );
+
+  setSelected({
+    type: "shape",
+    pageId: activePageId,
+    itemId: newShape.id,
+  });
+};
+
+  const updateBalloon = (pageId, balloonId, changes) => {
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === pageId
+        ? {
+            ...page,
+            balloons: page.balloons.map((balloon) =>
+              balloon.id === balloonId ? { ...balloon, ...changes } : balloon
+            ),
+          }
+        : page
+    )
+  );
+};
+
+const updateShape = (pageId, shapeId, changes) => {
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === pageId
+        ? {
+            ...page,
+            shapes: (page.shapes || []).map((shape) =>
+              shape.id === shapeId ? { ...shape, ...changes } : shape
+            ),
+          }
+        : page
+    )
+  );
+};
+
+const deleteSelectedPanel = () => {
+  if (!selected || selected.type !== "panel") return;
+
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === selected.pageId
+        ? {
+            ...page,
+            panels: page.panels.filter(
+              (panel) => panel.id !== selected.itemId
+            ),
+          }
+        : page
+    )
+  );
+
+  setSelected(null);
+};
 
   const deleteSelectedBalloon = () => {
     if (!selected || selected.type !== "balloon") return;
@@ -312,6 +593,8 @@ const importTextFile = (e) => {
     e.stopPropagation();
     e.preventDefault();
 
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    
     const mouse = getMousePosition(e);
 
     setSelected({
@@ -388,103 +671,290 @@ const importTextFile = (e) => {
   });
 };
 
-  const onMouseMove = (e) => {
-    if (!action) return;
+const startShapeMove = (e, shape) => {
+  e.stopPropagation();
+  e.preventDefault();
 
-    const mouse = getMousePosition(e);
+  const startMouse = getMousePosition(e);
+  const offsetX = startMouse.x - shape.x;
+  const offsetY = startMouse.y - shape.y;
 
-    if (action.kind === "panel") {
-      if (action.type === "move") {
-        updatePanel(action.pageId, action.itemId, {
-          x: mouse.x - action.offsetX,
-          y: mouse.y - action.offsetY,
-        });
-      }
-
-      if (action.type === "resize") {
-        const dx = mouse.x - action.startMouseX;
-        const dy = mouse.y - action.startMouseY;
-
-        let newX = action.startX;
-        let newY = action.startY;
-        let newWidth = action.startWidth;
-        let newHeight = action.startHeight;
-
-        if (action.corner.includes("right")) {
-          newWidth = action.startWidth + dx;
-        }
-
-        if (action.corner.includes("left")) {
-          newWidth = action.startWidth - dx;
-          newX = action.startX + dx / 2;
-        }
-
-        if (action.corner.includes("bottom")) {
-          newHeight = action.startHeight + dy;
-        }
-
-        if (action.corner.includes("top")) {
-          newHeight = action.startHeight - dy;
-          newY = action.startY + dy / 2;
-        }
-
-        updatePanel(action.pageId, action.itemId, {
-          x: newX,
-          y: newY,
-          width: Math.max(80, newWidth),
-          height: Math.max(4, newHeight),
-        });
-      }
-    }
-
-    if (action.kind === "balloon") {
-      if (action.type === "move") {
-        updateBalloon(action.pageId, action.itemId, {
-          x: mouse.x - action.offsetX,
-          y: mouse.y - action.offsetY,
-        });
-      }
-
-if (action.type === "resize") {
-  const dx = mouse.x - action.startMouseX;
-  const dy = mouse.y - action.startMouseY;
-
-  let newX = action.startX;
-  let newY = action.startY;
-  let newWidth = action.startWidth;
-  let newHeight = action.startHeight;
-
-  if (action.corner.includes("right")) {
-    newWidth = action.startWidth + dx;
-  }
-
-  if (action.corner.includes("left")) {
-    newWidth = action.startWidth - dx;
-    newX = action.startX + dx / 2;
-  }
-
-  if (action.corner.includes("bottom")) {
-    newHeight = action.startHeight + dy;
-  }
-
-  if (action.corner.includes("top")) {
-    newHeight = action.startHeight - dy;
-    newY = action.startY + dy / 2;
-  }
-
-  updateBalloon(action.pageId, action.itemId, {
-    x: newX,
-    y: newY,
-    width: Math.max(80, newWidth),
-    height: Math.max(50, newHeight),
+  setSelected({
+    type: "shape",
+    pageId: activePageId,
+    itemId: shape.id,
   });
-}
-    }
+
+setPages((prev) =>
+  prev.map((page) => {
+    if (page.id !== activePageId) return page;
+
+    const shapes = page.shapes || [];
+    const targetShape = shapes.find((item) => item.id === shape.id);
+
+    if (!targetShape) return page;
+
+    return {
+      ...page,
+      shapes: [
+        ...shapes.filter((item) => item.id !== shape.id),
+        targetShape,
+      ],
+    };
+  })
+);
+
+const handleMove = (moveEvent) => {
+  const mouse = getMousePosition(moveEvent);
+
+  const nextX = mouse.x - offsetX;
+  const nextY = mouse.y - offsetY;
+
+  setPages((prev) =>
+    prev.map((page) =>
+      page.id === activePageId
+        ? {
+            ...page,
+            shapes: (page.shapes || []).map((item) =>
+              item.id === shape.id
+                ? {
+                    ...item,
+                    x: nextX,
+                    y: nextY,
+                  }
+                : item
+            ),
+          }
+        : page
+    )
+  );
+};
+
+  const handleUp = () => {
+    window.removeEventListener("pointermove", handleMove);
+    window.removeEventListener("pointerup", handleUp);
   };
+
+  window.addEventListener("pointermove", handleMove);
+  window.addEventListener("pointerup", handleUp);
+};
+
+const startShapeResize = (e, shape, corner) => {
+  e.stopPropagation();
+  e.preventDefault();
+
+  const startMouse = getMousePosition(e);
+
+  setSelected({
+    type: "shape",
+    pageId: activePageId,
+    itemId: shape.id,
+  });
+
+  const handleMove = (moveEvent) => {
+    const mouse = getMousePosition(moveEvent);
+    const dx = mouse.x - startMouse.x;
+    const dy = mouse.y - startMouse.y;
+
+    let newX = shape.x;
+    let newY = shape.y;
+    let newWidth = shape.width;
+    let newHeight = shape.height;
+
+    if (corner.includes("right")) {
+      newWidth = shape.width + dx;
+    }
+
+    if (corner.includes("left")) {
+      newWidth = shape.width - dx;
+      newX = shape.x + dx / 2;
+    }
+
+    if (corner.includes("bottom")) {
+      newHeight = shape.height + dy;
+    }
+
+    if (corner.includes("top")) {
+      newHeight = shape.height - dy;
+      newY = shape.y + dy / 2;
+    }
+
+    setPages((prev) =>
+      prev.map((page) =>
+        page.id === activePageId
+          ? {
+              ...page,
+              shapes: (page.shapes || []).map((item) =>
+                item.id === shape.id
+                  ? {
+                      ...item,
+                      x: newX,
+                      y: newY,
+                      width: Math.max(20, newWidth),
+                      height: Math.max(20, newHeight),
+                    }
+                  : item
+              ),
+            }
+          : page
+      )
+    );
+  };
+
+  const handleUp = () => {
+    window.removeEventListener("pointermove", handleMove);
+    window.removeEventListener("pointerup", handleUp);
+  };
+
+  window.addEventListener("pointermove", handleMove);
+  window.addEventListener("pointerup", handleUp);
+};
+
+const onMouseMove = (e) => {
+  if (!action) return;
+
+  const mouse = getMousePosition(e);
+
+  if (action.kind === "panel") {
+    if (action.type === "move") {
+      updatePanel(action.pageId, action.itemId, {
+        x: mouse.x - action.offsetX,
+        y: mouse.y - action.offsetY,
+      });
+    }
+
+    if (action.type === "resize") {
+      const dx = mouse.x - action.startMouseX;
+      const dy = mouse.y - action.startMouseY;
+
+      let newX = action.startX;
+      let newY = action.startY;
+      let newWidth = action.startWidth;
+      let newHeight = action.startHeight;
+
+      if (action.corner.includes("right")) newWidth = action.startWidth + dx;
+      if (action.corner.includes("left")) {
+        newWidth = action.startWidth - dx;
+        newX = action.startX + dx / 2;
+      }
+
+      if (action.corner.includes("bottom")) newHeight = action.startHeight + dy;
+      if (action.corner.includes("top")) {
+        newHeight = action.startHeight - dy;
+        newY = action.startY + dy / 2;
+      }
+
+      updatePanel(action.pageId, action.itemId, {
+        x: newX,
+        y: newY,
+        width: Math.max(80, newWidth),
+        height: Math.max(4, newHeight),
+      });
+    }
+  }
+
+  if (action.kind === "balloon") {
+    if (action.type === "move") {
+      updateBalloon(action.pageId, action.itemId, {
+        x: mouse.x - action.offsetX,
+        y: mouse.y - action.offsetY,
+      });
+    }
+
+  if (action.kind === "shape") {
+    if (action.type === "move") {
+      updateShape(action.pageId, action.itemId, {
+        x: mouse.x - action.offsetX,
+        y: mouse.y - action.offsetY,
+      });
+    }
+
+    if (action.type === "resize") {
+      const dx = mouse.x - action.startMouseX;
+      const dy = mouse.y - action.startMouseY;
+
+      let newX = action.startX;
+      let newY = action.startY;
+      let newWidth = action.startWidth;
+      let newHeight = action.startHeight;
+
+      if (action.corner.includes("right")) newWidth = action.startWidth + dx;
+
+      if (action.corner.includes("left")) {
+        newWidth = action.startWidth - dx;
+        newX = action.startX + dx / 2;
+      }
+
+      if (action.corner.includes("bottom")) newHeight = action.startHeight + dy;
+
+      if (action.corner.includes("top")) {
+        newHeight = action.startHeight - dy;
+        newY = action.startY + dy / 2;
+      }
+
+      updateShape(action.pageId, action.itemId, {
+        x: newX,
+        y: newY,
+        width: Math.max(20, newWidth),
+        height: Math.max(20, newHeight),
+      });
+    }
+  }
+
+    if (action.type === "resize") {
+      const dx = mouse.x - action.startMouseX;
+      const dy = mouse.y - action.startMouseY;
+
+      let newX = action.startX;
+      let newY = action.startY;
+      let newWidth = action.startWidth;
+      let newHeight = action.startHeight;
+
+      if (action.corner.includes("right")) newWidth = action.startWidth + dx;
+      if (action.corner.includes("left")) {
+        newWidth = action.startWidth - dx;
+        newX = action.startX + dx / 2;
+      }
+
+      if (action.corner.includes("bottom")) newHeight = action.startHeight + dy;
+      if (action.corner.includes("top")) {
+        newHeight = action.startHeight - dy;
+        newY = action.startY + dy / 2;
+      }
+
+      updateBalloon(action.pageId, action.itemId, {
+        x: newX,
+        y: newY,
+        width: Math.max(80, newWidth),
+        height: Math.max(50, newHeight),
+      });
+    }
+  }
+};
 
   const stopAction = () => {
     setAction(null);
   };
+
+useEffect(() => {
+  if (!action) return;
+
+  const handlePointerMove = (e) => {
+    onMouseMove(e);
+  };
+
+  const handlePointerUp = () => {
+    stopAction();
+  };
+
+  window.addEventListener("pointermove", handlePointerMove);
+  window.addEventListener("pointerup", handlePointerUp);
+
+  return () => {
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerup", handlePointerUp);
+  };
+}, [action]);
 
   const exportSinglePage = async (page) => {
     const node = pageRefs.current[page.id];
@@ -575,6 +1045,7 @@ const createNewProject = () => {
     title: "페이지 1",
     panels: [],
     balloons: [],
+    drawings: [],
   };
 
   setPages([firstPage]);
@@ -673,9 +1144,15 @@ const handleTouchEnd = () => {
   startPanelResize={startPanelResize}
   startBalloonMove={startBalloonMove}
   startBalloonResize={startBalloonResize}
+  startShapeMove={startShapeMove}
+  startShapeResize={startShapeResize}
   handleTouchStart={handleTouchStart}
   handleTouchMove={handleTouchMove}
   handleTouchEnd={handleTouchEnd}
+  drawingTool={drawingTool}
+  startDrawing={startDrawing}
+  continueDrawing={continueDrawing}
+  stopDrawing={stopDrawing}
 />
         </div>
       </div>
@@ -700,6 +1177,16 @@ const handleTouchEnd = () => {
         dialogue={dialogue}
         setDialogue={setDialogue}
         addBalloon={addBalloon}
+        addShape={addShape}
+        deleteSelectedShape={deleteSelectedShape}
+        shapeType={shapeType}
+        setShapeType={setShapeType}
+        shapeColor={shapeColor}
+        setShapeColor={setShapeColor}
+        shapeStrokeWidth={shapeStrokeWidth}
+        setShapeStrokeWidth={setShapeStrokeWidth}
+        recentColors={recentColors}
+        setRecentColors={setRecentColors}
         importTextFile={importTextFile}
         selectedBalloon={selectedBalloon}
         selectedPanel={selectedPanel}
@@ -707,6 +1194,25 @@ const handleTouchEnd = () => {
         updateBalloon={updateBalloon}
         deleteSelectedBalloon={deleteSelectedBalloon}
         deleteSelectedPanel={deleteSelectedPanel}
+        characterName={characterName}
+        setCharacterName={setCharacterName}
+        characterColor={characterColor}
+        setCharacterColor={setCharacterColor}
+        characterPresets={characterPresets}
+        saveCharacterPreset={saveCharacterPreset}
+        addCharacterMarker={addCharacterMarker}
+        characterTextColor={characterTextColor}
+        setCharacterTextColor={setCharacterTextColor}
+        deleteCharacterPreset={deleteCharacterPreset}
+        exportTextFile={exportTextFile}
+        drawingTool={drawingTool}
+        setDrawingTool={setDrawingTool}
+        penColor={penColor}
+        setPenColor={setPenColor}
+        penWidth={penWidth}
+        setPenWidth={setPenWidth}
+        eraserWidth={eraserWidth}
+        setEraserWidth={setEraserWidth}
       />
     </div>
   );
